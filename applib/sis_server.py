@@ -110,7 +110,7 @@ class MyHandler(http.server.BaseHTTPRequestHandler):
                     warn(f'skip bad img_url for {_rcd.title}')
                     continue  # 跳过异常记录
                 else:
-                    l_img = ('/pic/{}'.format(quote_plus(_x)) if (_x.startswith(('https://img.sis.la/img/', 'https://www.imgccc.com/')) or _x.find('.imagetwist.com/') != -1 or _x.find('.bbmmic2.com/') != -1) else _x for _x in l_img)
+                    l_img = ('/pic/{}'.format(quote_plus(_x)) if (_x.startswith(('https://img.sis.la/img/', 'https://www.imgccc.com/', 'https://picdcd.com/', 'https://i222.ttimg.net/', 'https://iili.io/')) or _x.find('.imagetwist.com/' ) != -1 or _x.find('.bbmmic2.com/') != -1) else _x for _x in l_img)
 # #                    l_img = (_x for _x in l_img)
                     _img_url = '<br/>'.join(f'<a href="{_x}" ><img src="{_x}" alt="{_x}" ></img></a>' for _x in l_img)
                 if _rcd.source == 'sis':
@@ -126,7 +126,7 @@ class MyHandler(http.server.BaseHTTPRequestHandler):
             for _i, (_title, _img_url, _aname, _asize, _aurl, _ctime) in enumerate(l_rcd, 1):
                 l_content.append(f'<div>'
                                  f'<a id="pos_{_i}"></a>'
-                                 f'<h3>{_i}/{len(l_rcd)} {_title}<a href="#pos_{_i-1 if _i > 1 else "top"}">{"↑" if _i > 1 else ""}</a><a href="#pos_{_i+1 if _i < len(l_rcd) else "bottom"}">{"↓" if _i < len(l_rcd) else "bottom"}</a></h3><h5>{_ctime}</h5>'
+                                 f'<h3>{_i}/{len(l_rcd)} {_title}<a href="#pos_{_i-1 if _i > 1 else "top"}">{"↑&nbsp&nbsp" if _i > 1 else ""}</a><a href="#pos_{_i+1 if _i < len(l_rcd) else "bottom"}">{"↓" if _i < len(l_rcd) else "bottom"}</a></h3><h5>{_ctime}</h5>'
                                  f'{_img_url}<br/>'
                                  f'<form id="form_{_i}" action="/dl/" method="POST" target="_blank">'
                                  f'<a class="torrent_link" target="_blank" href="{_aurl}">{_aname}&nbsp;&nbsp;{_asize}</a>&nbsp;&nbsp;&nbsp;'

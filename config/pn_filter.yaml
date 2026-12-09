@@ -586,6 +586,15 @@ l_concern:
         exc:
             - 饮料
             - 饼干
+    -
+        enable: true
+        inc_all: false
+        inc:
+            - 喜德盛
+        exc:
+            - 24寸
+            - 22寸
+            - 20寸
 
 
 

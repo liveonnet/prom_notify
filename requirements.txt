@@ -1,4 +1,4 @@
-aiohttp==3.3.2
+aiohttp==3.13.3
 aiodns==1.1.1
 colorlog==2.10.0
 loguru==0.7.3
@@ -9,7 +9,7 @@ pyinotify==0.9.6
 # https://stackoverflow.com/questions/18230956/could-not-find-a-version-that-satisfies-the-requirement-pytz
 pytz>=2013b
 Django>=2.0.11
-peewee==2.8.8
+peewee>=2.8.8
 SQLAlchemy>=1.3.0
 selenium==3.7.0
 PyExecJS==1.4.0
@@ -20,3 +20,8 @@ jieba==0.38
 ipython==6.4.0
 Pillow==5.2.0
 PyYAML>=4.2b1
+libjpeg==6.0.2
+js2py==0.74
+nest_asyncio==1.6.0
+aioredis==2.0.1
+cymysql==1.1.1

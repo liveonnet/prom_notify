@@ -59,11 +59,11 @@ class NetManager(object):
         self.conf_path = os.path.abspath(conf_path)
         self.conf = getConf(self.conf_path, root_key='net')
 
-        self.loop = None
+        self.loop = loop
         self.sess = None
 #-#        resolver = AsyncResolver(nameservers=['8.8.8.8', '8.8.4.4', '1.1.1.1'])
 #-#        conn = aiohttp.TCPConnector(resolver=resolver, limit=10, ttl_dns_cache=300)
-        conn = aiohttp.TCPConnector(limit=10, ttl_dns_cache=300)
+        conn = aiohttp.TCPConnector(loop=loop, limit=10, ttl_dns_cache=300)
         if self.loop:
             self.sess = aiohttp.ClientSession(connector=conn, headers={'User-Agent': self.conf['user_agent']}, loop=self.loop)
         else:
@@ -176,10 +176,10 @@ class NetManager(object):
                     except UnicodeDecodeError:
                         txt = await resp.read()
                         data = txt.decode(str_encoding, 'ignore')
-                        warn('ignore decode error from %s', url)
+                        warn(f'ignore decode error from {url}')
 #-#                    except ContentEncodingError:
                     except aiohttp.client_exceptions.ContentTypeError:
-                        warn('ignore content encoding error from %s', url)
+                        warn(f'ignore content encoding error from {url}')
                 elif fmt == 'json':
                     try:
                         data = await resp.json(encoding=json_encoding, loads=json_loads, content_type=None)

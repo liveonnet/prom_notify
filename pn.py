@@ -90,7 +90,7 @@ class PromNotify(object):
         # audio module 提前创建是为了使子进程占用内存小一点
         self.ps = PlaySound(self.conf_file_path)
         self.loop = loop
-        self.net = NetManager(conf_path=self.conf_file_path, loop=self.loop, event_notify=event_notify)
+        self.net = NetManager(conf_path=self.conf_file_path, loop=loop, event_notify=event_notify)
         # history data
 # #        self.his = HistoryDB(self.conf_file_path)
         # progress data
@@ -1052,7 +1052,10 @@ window.visualViewport = { width: 1920, height: 1080 };
         dz = DiscuzManager()
         while True:
             a = time.time()
-            await dz.getPostList(self.loop)
+            try:
+                await dz.getPostList(self.loop)
+            except Exception as e:
+                warn('call getPostList got except: %s', e)
 
             print('?', end='', file=sys.stderr, flush=True)
             if event_exit.is_set():
