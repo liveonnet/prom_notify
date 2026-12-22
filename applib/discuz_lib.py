@@ -456,6 +456,7 @@ class SisManager(DiscuzManager):
                     l_ctime = tree.xpath(_sub.get('postlist_ctime') or forum['postlist_ctime'])
                     l_utime = tree.xpath(_sub.get('postlist_utime') or forum['postlist_utime'])
 #-#                    info(f'{len(l_title)} {len(l_url)} {len(l_ctime)} {len(l_utime)}')
+                    p_key = re.compile('|'.join(re.escape(w).upper() for w in _sub.get('ignore_keyword', [])))
                     for _i, (_group, _title, _type, _url, _ctime, _utime) in enumerate(zip(repeat(_sub['title'], len(l_title)), l_title, l_type, l_url, l_ctime, l_utime), 1):
                         # check cache
                         tid = parse_qs(urlsplit(_url).query).get('tid', [None, ])[0]
@@ -468,11 +469,9 @@ class SisManager(DiscuzManager):
                             continue
 
                         if _type not in _sub.get('ignore_type', []):
-                            _upper_title = _title.upper()
-                            for _keyword in _sub.get('ignore_keyword', []):
-                                if _upper_title.find(_keyword.upper()) != -1:
-#-#                                    warn(f'SKIP keyword {_keyword} for {_title}')
-                                    break
+                            if (m := p_key.search(_title.upper())) is not None:
+                                warn(f'SKIP keyword {m.group(0)} for {_title}')
+                                continue
                             else:
 #-#                                info(f'[{_type}] {_i}/{len(l_title)} {_title} {_ctime} {_utime}\n\t--> {urljoin(forum["post_base_url"], _url)}\n\n')
                                 try:
@@ -623,6 +622,7 @@ class ClManager(DiscuzManager):
                     l_ctime = tree.xpath(_sub.get('postlist_ctime') or forum['postlist_ctime'])
 # #                    debug(f'got {len(l_ctime)} ctime')
 # #                    info(f'{len(l_title)} {len(l_url)} {len(l_ctime)}')
+                    p_key = re.compile('|'.join(re.escape(w).upper() for w in _sub.get('ignore_keyword', [])))
                     for _i, (_group, _title, _url, _tid, _ctime) in enumerate(zip(repeat(_sub['title'], len(l_title)), l_title, l_url, l_tid, l_ctime,), 1):
                         # check cache
                         tid = _tid[1:]
@@ -636,11 +636,9 @@ class ClManager(DiscuzManager):
 #-#                            warn(f'already in db, tid={tid}')
                             continue
 
-                        _upper_title = _title.upper()
-                        for _keyword in _sub.get('ignore_keyword', []):
-                            if _upper_title.find(_keyword.upper()) != -1:
-#-#                                    warn(f'SKIP keyword {_keyword} for {_title}')
-                                break
+                        if (m := p_key.search(_title.upper())) is not None:
+                            warn(f'SKIP keyword {m.group(0)} for {_title}')
+                            continue
                         else:
                             debug(f'{_i}/{len(l_title)} {_title.replace("<", "{").replace(">", "}")} {_ctime}\n\t--> {urljoin(forum["post_base_url"], _url)}\n\n')
                             got_new = True
