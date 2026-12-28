@@ -1,0 +1,208 @@
+# prom_notify 配置文件模板
+# 使用方式：将本文件复制为 config/pn_conf.yaml，再按需修改各项配置。
+# 注意：config/pn_conf.yaml 已加入 .gitignore，请勿将真实账号、密码、Cookie、API Key 或 Token 提交到仓库。
+
+# 进程标题（pn.py 通过 setproctitle 使用）
+proc_title: "prom_notify"
+
+# 为 true 时仅测试网络连通性，不执行抓取任务
+only_check_connection: false
+
+# 主程序核心配置（pn.py / applib/sendmsg2wx_lib.py）
+prom_notify:
+  # 抓取进度记录文件路径（config/pn_process.cfg 已加入 .gitignore）
+  progress_file: "./config/pn_process.cfg"
+  # 轮询间隔（秒）；00:00-07:00 期间源码会自动放宽为 3 倍
+  interval: 60
+  # 是否静音；保留源码真实拼写 `slience`，请勿改为 `silence`
+  slience: true
+  # 忽略高于或等于该价格的商品（0 表示不按高价忽略）
+  ignore_high_price: 0
+  # 可选功能开关（默认全部关闭）
+  enable_coupon: false
+  enable_wx: false
+  enable_wework: false
+
+# 主程序同步 Redis 连接配置（pn.py 用于商品与优惠券去重）
+redis:
+  host: "127.0.0.1"
+  port: 6379
+  db: 0
+  # 无密码保持 null；有密码请改为字符串
+  password: null
+
+# 异步 Redis 连接池配置（applib/cache_lib.py）
+# 源码调用名包括 default（wework_lib.py）、sis 与 cl（discuz_lib.py）
+cache:
+  default:
+    host: "127.0.0.1"
+    port: 6379
+    db: 0
+    password: null
+  sis:
+    host: "127.0.0.1"
+    port: 6379
+    db: 1
+    password: null
+  cl:
+    host: "127.0.0.1"
+    port: 6379
+    db: 2
+    password: null
+
+# 网络请求配置（applib/net_lib.py / applib/sis_server.py）
+net:
+  user_agent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
+# 关键词过滤与结巴分词配置（applib/filter_lib.py / pn.py）
+filter:
+  filter_path: "./config/pn_filter.yaml"
+  jieba_userdict_path: "./config/jieba_userdict.txt"
+  # 结巴分词缓存目录（留空字符串则使用系统默认临时目录）
+  jieba_tmp_dir: "/tmp"
+  jieba_strip_word: " \t\r\n,.;:!?，。；：！？（）()【】[]"
+
+# 旧版 peewee 数据库配置（applib/db_lib.py，主程序默认使用下方 orm）
+# 注：源码 db_lib.py 第 43 行仅断言 sqlite/mysql，第 47 行分支判断为 db_url，默认使用 sqlite
+db:
+  type: "sqlite"
+  path: "./pn_history.sqlite"
+
+# SQLAlchemy ORM 数据库配置（applib/orm_lib.py，pn.py 默认启用）
+# 注意：首次运行前需手动建表——主程序需初始化 item 表；启用论坛模块（discuz / sis_server）还需初始化 sist、clt 表（步骤见 README.md）。
+# 注意：applib/orm_lib.py 的 SisClDB（sis_server.py 读取库）固定使用顶层 orm.conn_str 联合查询 sist 与 clt 表，
+# 因此下方 orm.sis.conn_str 与 orm.cl.conn_str 默认与 orm.conn_str 指向同一 SQLite 数据库，以保证写入与读取一致。
+orm:
+  conn_str: "sqlite:///./pn_history.sqlite"
+  echo: false
+  sis:
+    conn_str: "sqlite:///./pn_history.sqlite"
+    echo: false
+  cl:
+    conn_str: "sqlite:///./pn_history.sqlite"
+    echo: false
+
+# 跨进程 Manager 服务配置（applib/manager.py）
+# 安全警告：主程序 pn.py 启动时会无条件在局域网 IP 上启动 Manager 监听！
+# 首次运行前必须将 custom_manager_authkey 替换为高熵随机字符串（勿沿用公开占位值），
+# 且需与下方 audio.custom_manager_authkey、itchat.custom_manager_authkey 三处保持一致。
+remote_manager:
+  custom_manager_port: 50000
+  custom_manager_authkey: "YOUR_MANAGER_AUTHKEY"
+
+# 语音播报配置（applib/audio_lib.py）
+audio:
+  # target 为 "pi" 时使用百度语音合成，其他值使用讯飞语音合成
+  target: "default"
+  use_custom_manager: false
+  custom_manager_port: 50001
+  # 安全警告：首次运行前必须替换为高熵随机字符串，并与 remote_manager / itchat 三处 authkey 保持一致；
+  # 源码即使 use_custom_manager 为 false 也会对 authkey 执行 encode('utf8')，请保持为非空字符串
+  custom_manager_authkey: "YOUR_MANAGER_AUTHKEY"
+
+# 语音合成接口配置（applib/t2s_lib.py，百度与讯飞共用此段）
+t2s:
+  # 百度语音合成（target == "pi"）
+  user_agent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  baidu_api_key: "YOUR_BAIDU_API_KEY"
+  baidu_secret_key: "YOUR_BAIDU_SECRET_KEY"
+  # 讯飞语音合成（target != "pi"，依赖 libmsc.so）
+  username: "YOUR_XUNFEI_USERNAME"
+  password: "YOUR_XUNFEI_PASSWORD"
+  appid: "YOUR_XUNFEI_APPID"
+  workdir: "./msc"
+
+# 京东优惠券自动领取配置（applib/coupon_lib.py，enable_coupon 为 true 时启用）
+coupon:
+  jd_user: "YOUR_JD_USERNAME"
+  jd_password: "YOUR_JD_PASSWORD"
+  # 源码会将该路径加入 sys.path，请填写 geckodriver 所在目录
+  geckodriver: "/path/to/geckodriver_dir"
+  # 安全提示：var/ 已加入 .gitignore（也可改为仓库外私有绝对路径）；启用前请先手动创建目录并限制权限，勿将 Cookie 提交到仓库
+  cookie_dir: "./var/cookies"
+
+# 个人微信 itchat 推送配置（applib/wx_lib.py / applib/sendmsg2wx_lib.py，enable_wx 为 true 时启用）
+itchat:
+  attachment_dir: "./downloads"
+  use_custom_manager: false
+  custom_manager_port: 50000
+  # 安全警告：首次运行前必须替换为高熵随机字符串，并与 remote_manager / audio 三处 authkey 保持一致；
+  # 源码即使 use_custom_manager 为 false 也会对 authkey 执行 encode('utf8')，请保持为非空字符串
+  custom_manager_authkey: "YOUR_MANAGER_AUTHKEY"
+  debug: false
+
+# 企业微信推送配置（applib/wework_lib.py，enable_wework 为 true 时启用）
+wework:
+  corp_id: "YOUR_CORP_ID"
+  agentid: 0
+  secret: "YOUR_WEWORK_SECRET"
+  touser: "@all"
+
+# 论坛抓取配置（applib/discuz_lib.py / applib/sis_server.py）
+# 默认全部禁用；如需启用请自行替换占位域名、账号与 XPath 规则。
+# 若使用 QiLanManager，可参考下列通用字段并在 subforum 中按需添加 postlist_group。
+discuz:
+  geckodriver: "/path/to/geckodriver_dir"
+  forum:
+    - title: "sis"
+      enabled: false
+      mgr: "discuz_lib.SisManager"
+      login_url: "https://example.com/login"
+      user: "YOUR_FORUM_USERNAME"
+      password: "YOUR_FORUM_PASSWORD"
+      # 安全提示：var/ 已加入 .gitignore（也可改为仓库外私有绝对路径）；启用前请先手动创建目录，勿将 Cookie 提交到仓库
+      cookie_file: "./var/cookies/sis_cookie.txt"
+      post_base_url: "https://example.com/"
+      postlist_title: "//xpath-placeholder"
+      postlist_type: "//xpath-placeholder"
+      postlist_url: "//xpath-placeholder"
+      postlist_ctime: "//xpath-placeholder"
+      postlist_utime: "//xpath-placeholder"
+      post_content: "//xpath-placeholder"
+      post_attachlist_title: "//xpath-placeholder"
+      post_attachlist_url: "//xpath-placeholder"
+      subforum:
+        - title: "example_subforum"
+          enabled: false
+          url: "https://example.com/forum?page={page}"
+          ignore_type: []
+          # 警告：请勿留空列表 []！源码执行 re.compile('|'.join(...)) 时，空列表会生成空正则 "" 并匹配跳过全部帖子
+          ignore_keyword: ["示例忽略词"]
+    - title: "cl"
+      enabled: false
+      mgr: "discuz_lib.ClManager"
+      login_url: "https://example.com/login"
+      user: "YOUR_FORUM_USERNAME"
+      password: "YOUR_FORUM_PASSWORD"
+      # 安全提示：var/ 已加入 .gitignore（也可改为仓库外私有绝对路径）；启用前请先手动创建目录，勿将 Cookie 提交到仓库
+      cookie_file: "./var/cookies/cl_cookie.txt"
+      post_base_url: "https://example.com/"
+      postlist_title: "//xpath-placeholder"
+      postlist_tid: "//xpath-placeholder"
+      postlist_url: "//xpath-placeholder"
+      postlist_ctime: "//xpath-placeholder"
+      post_content: "//xpath-placeholder"
+      post_attachlist_title: "//xpath-placeholder"
+      post_attachlist_url: "//xpath-placeholder"
+      subforum:
+        - title: "example_subforum"
+          enabled: false
+          url: "https://example.com/forum?page={page}"
+          # 警告：请勿留空列表 []！源码执行 re.compile('|'.join(...)) 时，空列表会生成空正则 "" 并匹配跳过全部帖子
+          ignore_keyword: ["示例忽略词"]
+
+# 可选：sis_server 独立 Web 服务配置（applib/sis_server.py）
+sis_server:
+  host: "127.0.0.1"
+  port: 8080
+  # HTTP Basic Auth 校验字符串，格式为 "用户名:密码"
+  auth: "YOUR_USER:YOUR_PASSWORD"
+  # 转发特定域名图片时使用的 HTTP/HTTPS 代理地址
+  proxy: "http://127.0.0.1:7890"
+
+# 可选：Transmission RPC 配置（applib/sis_server.py 提交下载任务时使用）
+transmission:
+  host: "127.0.0.1"
+  port: 9091
+  user: "YOUR_TRANSMISSION_USER"
+  auth: "YOUR_TRANSMISSION_PASSWORD"
